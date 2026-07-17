@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LLM Clinical Extraction — Validation Results</title>
+</head>
+<body>
+<div style="background:#16222e;color:#fff;font:13px/1.2 system-ui,-apple-system,sans-serif;padding:11px 20px;display:flex;gap:20px;align-items:center;flex-wrap:wrap;position:relative;z-index:10"><strong style="letter-spacing:.02em">LLM Extraction Validation</strong><a href="index.html" style="color:#8fd0e0;text-decoration:none">Results</a><a href="methods.html" style="color:#8fd0e0;text-decoration:none">Methods</a><a href="guidelines.html" style="color:#8fd0e0;text-decoration:none">Figure guidelines</a></div>
+<style>
+  :root{
+    --ground:#eef2f6; --panel:#ffffff; --panel2:#f6f9fb;
+    --ink:#16222e; --muted:#5c6b79; --faint:#8697a4; --hairline:#dde4ea;
+    --human:#0072B2; --ai:#E69F00; --accent:#0e6b7a; --accent-soft:#e2eef0;
+    --ok:#007857; --ok-bg:#e5faf5; --bad:#d35229; --bad-bg:#ffefea;
+    --font-sans:system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    --font-mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    --sh:0 1px 2px rgba(20,34,46,.04),0 4px 16px rgba(20,34,46,.05);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--font-sans);
+    -webkit-font-smoothing:antialiased;line-height:1.5}
+  .wrap{max-width:1120px;margin:0 auto;padding:28px 20px 64px}
+  .eyebrow{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:600}
+  h1{font-size:clamp(24px,3.4vw,34px);line-height:1.1;margin:.35rem 0 .4rem;text-wrap:balance;letter-spacing:-.01em}
+  .lede{color:var(--muted);max-width:66ch;margin:0;font-size:15px}
+  header{position:relative;padding-top:14px}
+  header::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;
+    background:linear-gradient(90deg,var(--human) 0 50%,var(--ai) 50% 100%)}
+
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:24px 0 8px}
+  .kpi{background:var(--panel);border:1px solid var(--hairline);border-radius:12px;padding:15px 16px;box-shadow:var(--sh)}
+  .kpi .label{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);font-weight:600}
+  .kpi .val{font-family:var(--font-mono);font-size:28px;font-weight:600;margin-top:6px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .kpi .sub{font-size:12.5px;color:var(--muted);margin-top:2px}
+  .kpi .val small{font-size:15px;color:var(--faint);font-weight:500}
+
+  .controls{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-end;margin:26px 0 10px}
+  .ctl .label{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);font-weight:600;margin-bottom:6px}
+  .seg{display:inline-flex;background:var(--panel);border:1px solid var(--hairline);border-radius:9px;padding:3px;box-shadow:var(--sh)}
+  .seg button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:13px;padding:6px 12px;border-radius:6px;cursor:pointer;transition:background .15s,color .15s;white-space:nowrap}
+  .seg button:hover{color:var(--ink)}
+  .seg button[aria-pressed="true"]{background:var(--accent);color:#fff;box-shadow:0 1px 2px rgba(14,107,122,.4)}
+  .seg button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+  .panel{background:var(--panel);border:1px solid var(--hairline);border-radius:14px;box-shadow:var(--sh);margin-top:18px}
+  .panel-h{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:16px 20px 4px}
+  .panel-h h2{font-size:16px;margin:0;letter-spacing:-.01em}
+  .panel-h .note{font-size:12.5px;color:var(--faint)}
+  .legend{display:flex;gap:16px;align-items:center;flex-wrap:wrap;font-size:12.5px;color:var(--muted);padding:2px 20px 6px}
+  .legend .k{display:inline-flex;align-items:center;gap:6px}
+  .swatch{width:12px;height:12px;border-radius:50%;display:inline-block}
+  .swatch.sq{border-radius:2px}
+
+  .chart-area{padding:6px 12px 16px;position:relative}
+  svg{width:100%;height:auto;display:block;font-family:var(--font-sans)}
+  .rowhit{cursor:pointer}
+  .rowhit:hover .rowbg,.rowhit.on .rowbg{fill:var(--accent-soft)}
+  text.lab{font-size:12.5px;fill:var(--ink)}
+  text.labn{font-size:11px;fill:var(--faint);font-family:var(--font-mono)}
+  text.axis{font-size:11px;fill:var(--faint);font-family:var(--font-mono)}
+  text.star{font-size:12px;fill:var(--muted);font-family:var(--font-mono)}
+  .grid{stroke:var(--hairline);stroke-width:1}
+  .zero{stroke:var(--ink);stroke-width:1;stroke-dasharray:3 3;opacity:.55}
+  .conn{stroke:#c3ccd4;stroke-width:2}
+  .whisk{stroke-width:1.4}
+
+  .tip{position:absolute;pointer-events:none;background:var(--ink);color:#fff;border-radius:9px;padding:10px 12px;font-size:12.5px;line-height:1.45;box-shadow:0 6px 24px rgba(20,34,46,.28);opacity:0;transition:opacity .12s;z-index:5;min-width:190px;transform:translate(-50%,-108%)}
+  .tip.on{opacity:1}
+  .tip b{font-size:13px}
+  .tip .r{display:flex;justify-content:space-between;gap:14px;font-variant-numeric:tabular-nums;font-family:var(--font-mono)}
+  .tip .r .h{color:#7dc4ec}.tip .r .a{color:#f4c869}
+  .tip .m{color:#aebccb;margin-top:4px;font-size:11.5px}
+
+  .tablewrap{overflow-x:auto;padding:2px 6px 8px}
+  table{border-collapse:collapse;width:100%;font-size:13px}
+  thead th{position:sticky;top:0;background:var(--panel2);text-align:right;padding:9px 12px;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);font-weight:600;border-bottom:1px solid var(--hairline);cursor:pointer;white-space:nowrap;user-select:none}
+  thead th.c0{text-align:left;cursor:default;width:26px;padding-left:16px}
+  thead th.lft,tbody td.lft{text-align:left}
+  thead th.on{color:var(--accent)}
+  thead th .ar{opacity:.5;font-size:9px}
+  tbody td{padding:9px 12px;text-align:right;border-bottom:1px solid var(--hairline);font-variant-numeric:tabular-nums;font-family:var(--font-mono)}
+  tbody td.lft{font-family:var(--font-sans);font-weight:500}
+  tbody tr.main{cursor:pointer}
+  tbody tr.main:hover td,tbody tr.main.on td{background:var(--accent-soft)}
+  .chev{display:inline-block;width:16px;color:var(--faint);transition:transform .15s;font-size:11px}
+  tr.main.exp .chev{transform:rotate(90deg);color:var(--accent)}
+  .chip{display:inline-block;font-family:var(--font-sans);font-size:10.5px;font-weight:600;letter-spacing:.03em;padding:2px 8px;border-radius:20px;text-transform:uppercase}
+  .chip.rad{background:#e6f0f6;color:#1f5f80}.chip.path{background:#fbeede;color:#8a5a12}
+  .sig{font-weight:700;font-family:var(--font-mono)}
+  .sig.s{color:var(--ok)}.sig.ns{color:var(--faint);font-weight:500}
+  .gapcell{display:flex;align-items:center;justify-content:flex-end;gap:8px}
+  .gapbar{height:8px;border-radius:4px;flex:0 0 auto}
+  .pos{color:var(--ok)}.neg{color:var(--bad)}
+
+  tr.detail>td{padding:0;border-bottom:1px solid var(--hairline);background:var(--panel2)}
+  .drill{display:grid;grid-template-columns:1.4fr 1fr;gap:22px;padding:16px 20px 18px 42px}
+  .drill h4{margin:0 0 8px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);font-weight:600}
+  .strip{display:flex;height:26px;border-radius:7px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(20,34,46,.06)}
+  .strip span{display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-family:var(--font-mono);font-weight:600;min-width:0;overflow:hidden}
+  .striplegend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:12px;color:var(--muted)}
+  .striplegend .k{display:inline-flex;align-items:center;gap:6px}
+  .striplegend .d{width:10px;height:10px;border-radius:2px}
+  .verdict{font-size:13.5px;line-height:1.55;color:var(--ink)}
+  .verdict .tok{font-family:var(--font-mono);font-weight:600;padding:1px 6px;border-radius:5px}
+  .verdict .tok.ok{background:var(--ok-bg);color:var(--ok)}
+  .verdict .tok.bad{background:var(--bad-bg);color:var(--bad)}
+  .verdict .tok.neu{background:#eef1f4;color:var(--muted)}
+  .statline{display:flex;gap:18px;margin-top:12px;font-size:12.5px;color:var(--muted);font-family:var(--font-mono);flex-wrap:wrap}
+  .statline b{color:var(--ink);font-weight:600}
+
+  .miss{padding:8px 20px 20px}
+  .missrow{display:grid;grid-template-columns:190px 1fr 52px;align-items:center;gap:12px;padding:5px 0}
+  .missrow .mname{font-size:13px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .track{background:var(--panel2);border-radius:6px;height:16px;position:relative;overflow:hidden;border:1px solid var(--hairline)}
+  .fill{height:100%;border-radius:6px 0 0 6px}
+  .mpct{font-family:var(--font-mono);font-size:12.5px;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+  .missnote{font-size:12.5px;color:var(--muted);padding:0 20px 4px;max-width:72ch}
+
+  footer{margin-top:26px;color:var(--faint);font-size:12.5px;line-height:1.6}
+  footer b{color:var(--muted)}
+  code{font-family:var(--font-mono);background:var(--panel2);padding:1px 5px;border-radius:4px;font-size:12px}
+  @media (max-width:760px){.kpis{grid-template-columns:repeat(2,1fr)}.drill{grid-template-columns:1fr}.missrow{grid-template-columns:130px 1fr 46px}}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Behavioral validation &middot; clinical extraction test suite</div>
+    <h1>Can an LLM summarizer match human accuracy on clinical findings?</h1>
+    <p class="lede">Fourteen structured findings from breast imaging and pathology, each treated as a test: the AI summarizer and a human annotator are scored against the source document across 200 de-identified cases. Expand any element to see the paired outcome breakdown behind its score.</p>
+  </header>
+
+  <section class="kpis" id="kpis"></section>
+
+  <div class="controls">
+    <div class="ctl"><div class="label">Sort by</div>
+      <div class="seg" id="sortseg">
+        <button data-k="diff" aria-pressed="true">AI advantage</button>
+        <button data-k="ai">AI accuracy</button>
+        <button data-k="human">Human accuracy</button>
+        <button data-k="n">Sample size</button>
+        <button data-k="element">Name</button>
+      </div>
+    </div>
+    <div class="ctl"><div class="label">Element type</div>
+      <div class="seg" id="filterseg">
+        <button data-f="all" aria-pressed="true">All</button>
+        <button data-f="Radiologic">Radiologic</button>
+        <button data-f="Pathologic">Pathologic</button>
+      </div>
+    </div>
+    <div class="ctl"><div class="label">Chart</div>
+      <div class="seg" id="viewseg">
+        <button data-v="dumbbell" aria-pressed="true">Human vs AI</button>
+        <button data-v="forest">Difference</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-h"><h2 id="charttitle">Accuracy by element</h2><span class="note" id="chartnote"></span></div>
+    <div class="legend" id="legend"></div>
+    <div class="chart-area"><svg id="chart" role="img" aria-label="Accuracy chart"></svg><div class="tip" id="tip"></div></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-h"><h2>Test results</h2><span class="note">click a row to expand the paired outcome breakdown &middot; click a header to sort</span></div>
+    <div class="tablewrap"><table id="tbl"><thead></thead><tbody></tbody></table></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-h"><h2>Annotation missingness</h2><span class="note">share of the 200 cases with no annotation for each element</span></div>
+    <p class="missnote">Missingness is structural, not random: fields like enhancement pattern apply only to MRI cases. A formal audit rejects MCAR (Little&rsquo;s test, p&nbsp;&lt;&nbsp;0.001) and classifies every incomplete field as <b>MAR</b> &mdash; missingness explained by other observed case attributes, not by the hidden value itself.</p>
+    <div class="miss" id="miss"></div>
+  </div>
+
+  <footer>
+    <b>Methods.</b> n = 200 de-identified cases. Per element, accuracy = correct annotations / source-present cases. Proportions carry Agresti&ndash;Coull 95% CIs; paired Human-vs-AI comparison uses McNemar&rsquo;s test (exact for &lt;25 discordant pairs). Significance: <code>*</code> p&lt;0.05, <code>**</code> p&lt;0.01, <code>***</code> p&lt;0.001. Colorblind-safe Okabe&ndash;Ito palette. Full pipeline &amp; corrections on the <a href="methods.html">methods page</a>.
+  </footer>
+</div>
+
+<script>
+const DATA=[
+{element:"Lesion size",group:"Radiologic",n:196,human:96.4,ai:95.4,h_lo:92.7,h_hi:98.4,a_lo:91.4,a_hi:97.7,diff:-1.0,d_lo:-5.0,d_hi:3.0,p:0.8036,stars:"ns",pct_missing:2.0,paired:196,both:180,ai_only:7,human_only:9,neither:0},
+{element:"Lesion laterality",group:"Radiologic",n:200,human:99.5,ai:99.5,h_lo:96.9,h_hi:100,a_lo:96.9,a_hi:100,diff:0.0,d_lo:0.0,d_hi:0.0,p:1.0,stars:"ns",pct_missing:0.0,paired:200,both:199,ai_only:0,human_only:0,neither:1},
+{element:"Lesion location",group:"Radiologic",n:199,human:98.5,ai:98.0,h_lo:95.5,h_hi:99.7,a_lo:94.8,a_hi:99.4,diff:-0.5,d_lo:-3.1,d_hi:2.1,p:1.0,stars:"ns",pct_missing:0.5,paired:199,both:192,ai_only:3,human_only:4,neither:0},
+{element:"Calcifications and asymmetry",group:"Radiologic",n:127,human:93.7,ai:97.6,h_lo:87.9,h_hi:97.0,a_lo:93.0,a_hi:99.5,diff:3.9,d_lo:-1.1,d_hi:9.0,p:0.2266,stars:"ns",pct_missing:36.5,paired:127,both:116,ai_only:8,human_only:3,neither:0},
+{element:"Enhancement pattern",group:"Radiologic",n:57,human:86.0,ai:96.5,h_lo:74.4,h_hi:93.0,a_lo:87.4,a_hi:99.7,diff:10.5,d_lo:0.0,d_hi:21.1,p:0.1094,stars:"ns",pct_missing:71.5,paired:57,both:47,ai_only:8,human_only:2,neither:0},
+{element:"Enhancement extent",group:"Radiologic",n:88,human:86.4,ai:95.5,h_lo:77.5,h_hi:92.2,a_lo:88.5,a_hi:98.6,diff:9.1,d_lo:0.4,d_hi:17.8,p:0.0768,stars:"ns",pct_missing:55.5,paired:88,both:72,ai_only:12,human_only:4,neither:0},
+{element:"Clip placement",group:"Radiologic",n:180,human:86.1,ai:96.7,h_lo:80.2,h_hi:90.5,a_lo:92.8,a_hi:98.6,diff:10.6,d_lo:4.7,d_hi:16.4,p:0.0012,stars:"**",pct_missing:9.5,paired:180,both:149,ai_only:25,human_only:6,neither:0},
+{element:"Workup recommendations",group:"Radiologic",n:161,human:83.2,ai:91.9,h_lo:76.6,h_hi:88.3,a_lo:86.6,a_hi:95.3,diff:8.7,d_lo:2.2,d_hi:15.2,p:0.0176,stars:"*",pct_missing:19.5,paired:161,both:126,ai_only:22,human_only:8,neither:5},
+{element:"Lymph node status",group:"Pathologic",n:163,human:71.8,ai:95.1,h_lo:64.4,h_hi:78.1,a_lo:90.5,a_hi:97.6,diff:23.3,d_lo:16.6,d_hi:30.0,p:4.9e-9,stars:"***",pct_missing:18.5,paired:163,both:116,ai_only:39,human_only:1,neither:7},
+{element:"Breast oncologic timeline",group:"Radiologic",n:199,human:97.5,ai:99.0,h_lo:94.1,h_hi:99.1,a_lo:96.2,a_hi:100,diff:1.5,d_lo:-1.1,d_hi:4.1,p:0.4531,stars:"ns",pct_missing:0.5,paired:199,both:192,ai_only:5,human_only:2,neither:0},
+{element:"Biopsy method",group:"Pathologic",n:199,human:93.0,ai:99.5,h_lo:88.5,h_hi:95.9,a_lo:96.9,a_hi:100,diff:6.5,d_lo:2.8,d_hi:10.2,p:0.0010,stars:"***",pct_missing:0.5,paired:199,both:184,ai_only:14,human_only:1,neither:0},
+{element:"Invasive component",group:"Pathologic",n:146,human:30.1,ai:93.8,h_lo:23.3,h_hi:38.0,a_lo:88.5,a_hi:96.9,diff:63.7,d_lo:55.4,d_hi:71.9,p:9.5e-21,stars:"***",pct_missing:27.0,paired:146,both:42,ai_only:95,human_only:2,neither:7},
+{element:"Histologic diagnosis",group:"Pathologic",n:200,human:98.0,ai:97.5,h_lo:94.8,h_hi:99.4,a_lo:94.1,a_hi:99.1,diff:-0.5,d_lo:-3.4,d_hi:2.4,p:1.0,stars:"ns",pct_missing:0.0,paired:200,both:191,ai_only:4,human_only:5,neither:0},
+{element:"Receptor status",group:"Pathologic",n:185,human:96.2,ai:85.9,h_lo:92.3,h_hi:98.3,a_lo:80.2,a_hi:90.3,diff:-10.3,d_lo:-15.6,d_hi:-5.0,p:0.0005,stars:"***",pct_missing:7.5,paired:185,both:155,ai_only:4,human_only:23,neither:3}
+];
+const HUMAN="#0072B2",AI="#E69F00",OK="#007857",BAD="#d35229";
+const $=s=>document.querySelector(s),SVGNS="http://www.w3.org/2000/svg";
+let state={sort:"diff",filter:"all",view:"dumbbell",open:null};
+
+const fmtP=p=> p>=0.9995?"1.00": p<0.001?"<0.001": p.toPrecision(2);
+const view=()=>DATA.filter(d=>state.filter==="all"||d.group===state.filter);
+function sorted(){const k=state.sort,a=view().slice();
+  a.sort((x,y)=> k==="element"?x.element.localeCompare(y.element):y[k]-x[k]);return a;}
+
+function renderKPIs(){
+  const d=DATA, aiWins=d.filter(x=>x.diff>0).length;
+  const sig=d.filter(x=>x.p<0.05), aiSig=sig.filter(x=>x.diff>0).length, huSig=sig.filter(x=>x.diff<0).length;
+  const meanH=d.reduce((s,x)=>s+x.human,0)/d.length, meanA=d.reduce((s,x)=>s+x.ai,0)/d.length;
+  const big=d.slice().sort((a,b)=>b.diff-a.diff)[0];
+  const cards=[
+    {label:"Elements tested",val:d.length,sub:"across 200 cases"},
+    {label:"Mean accuracy",val:`<span style="color:${AI}">${meanA.toFixed(1)}%</span> <small>vs</small> <span style="color:${HUMAN}">${meanH.toFixed(1)}%</span>`,sub:"AI vs Human (unweighted)"},
+    {label:"AI ahead of human",val:`${aiWins}<small>/${d.length}</small>`,sub:`${aiSig} significant &middot; ${huSig} favor human`},
+    {label:"Largest AI gain",val:`+${big.diff.toFixed(0)}<small>pts</small>`,sub:big.element},
+  ];
+  $("#kpis").innerHTML=cards.map(c=>`<div class="kpi"><div class="label">${c.label}</div><div class="val">${c.val}</div><div class="sub">${c.sub}</div></div>`).join("");
+}
+
+const el=(n,a={})=>{const e=document.createElementNS(SVGNS,n);for(const k in a)e.setAttribute(k,a[k]);return e;};
+function renderChart(){
+  const svg=$("#chart");svg.innerHTML="";
+  const rows=sorted(),isDumb=state.view==="dumbbell";
+  const W=1000,mL=228,mR=isDumb?46:64,rh=34,mT=34,mB=16,H=mT+rows.length*rh+mB;
+  svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
+  const x0=mL,x1=W-mR,pw=x1-x0,dom=isDumb?[0,100]:[-30,75],sx=v=>x0+(v-dom[0])/(dom[1]-dom[0])*pw;
+  const ticks=isDumb?[0,20,40,60,80,100]:[-20,0,20,40,60];
+  ticks.forEach(t=>{svg.appendChild(el("line",{class:"grid",x1:sx(t),x2:sx(t),y1:mT-6,y2:H-mB}));
+    svg.appendChild(el("text",{class:"axis","text-anchor":"middle",x:sx(t),y:mT-12})).textContent=isDumb?t+"%":(t>0?"+"+t:t);});
+  if(!isDumb)svg.appendChild(el("line",{class:"zero",x1:sx(0),x2:sx(0),y1:mT-6,y2:H-mB}));
+  svg.appendChild(el("text",{class:"axis","text-anchor":"middle",x:(x0+x1)/2,y:H-1})).textContent=isDumb?"Accuracy (%)":"AI − Human accuracy (points)";
+  rows.forEach((d,i)=>{
+    const cy=mT+i*rh+rh/2,g=el("g",{class:"rowhit"});g.dataset.el=d.element;
+    g.appendChild(el("rect",{class:"rowbg",x:6,y:cy-rh/2+2,width:W-12,height:rh-4,rx:7,fill:"transparent"}));
+    g.appendChild(el("text",{class:"lab",x:mL-14,y:cy-1,"text-anchor":"end"})).textContent=d.element;
+    g.appendChild(el("text",{class:"labn",x:mL-14,y:cy+12,"text-anchor":"end"})).textContent="n="+d.n;
+    if(isDumb){
+      g.appendChild(el("line",{class:"conn",x1:sx(d.human),x2:sx(d.ai),y1:cy,y2:cy}));
+      g.appendChild(el("line",{class:"whisk",stroke:HUMAN,x1:sx(d.h_lo),x2:sx(d.h_hi),y1:cy,y2:cy,opacity:.55}));
+      g.appendChild(el("line",{class:"whisk",stroke:AI,x1:sx(d.a_lo),x2:sx(d.a_hi),y1:cy,y2:cy,opacity:.55}));
+      g.appendChild(el("circle",{cx:sx(d.human),cy:cy,r:6,fill:HUMAN,stroke:"#fff","stroke-width":1.5}));
+      g.appendChild(el("rect",{x:sx(d.ai)-5.5,y:cy-5.5,width:11,height:11,fill:AI,stroke:"#fff","stroke-width":1.5}));
+    }else{
+      g.appendChild(el("line",{class:"whisk",stroke:"#c3ccd4","stroke-width":1.6,x1:sx(d.d_lo),x2:sx(d.d_hi),y1:cy,y2:cy}));
+      g.appendChild(el("circle",{cx:sx(d.diff),cy:cy,r:6,fill:HUMAN,stroke:"#fff","stroke-width":1.4}));
+      if(d.stars!=="ns"&&d.stars!=="")g.appendChild(el("text",{class:"star",x:sx(d.d_hi)+7,y:cy+4,"text-anchor":"start"})).textContent=d.stars;
+    }
+    g.addEventListener("mousemove",e=>showTip(e,d));
+    g.addEventListener("mouseenter",()=>linkRow(d.element,true));
+    g.addEventListener("mouseleave",()=>{hideTip();linkRow(d.element,false);});
+    g.addEventListener("click",()=>toggleRow(d.element));
+    svg.appendChild(g);
+  });
+}
+function showTip(e,d){const tip=$("#tip"),area=$(".chart-area").getBoundingClientRect();
+  tip.innerHTML=`<b>${d.element}</b>
+    <div class="r"><span class="h">Human</span><span>${d.human.toFixed(1)}% (${d.h_lo}–${d.h_hi})</span></div>
+    <div class="r"><span class="a">AI</span><span>${d.ai.toFixed(1)}% (${d.a_lo}–${d.a_hi})</span></div>
+    <div class="r"><span>Δ AI−Human</span><span>${d.diff>0?"+":""}${d.diff.toFixed(1)} pts</span></div>
+    <div class="m">n=${d.n} &middot; McNemar p ${fmtP(d.p)} ${d.stars!=="ns"?d.stars:""}</div>`;
+  tip.style.left=(e.clientX-area.left)+"px";tip.style.top=(e.clientY-area.top-8)+"px";tip.classList.add("on");}
+const hideTip=()=>$("#tip").classList.remove("on");
+
+const COLS=[
+  {k:"element",t:"Element",cls:"lft"},{k:"group",t:"Type"},{k:"n",t:"n"},
+  {k:"human",t:"Human %"},{k:"ai",t:"AI %"},{k:"diff",t:"Δ AI−Human"},
+  {k:"p",t:"McNemar p"},{k:"stars",t:"Sig."}
+];
+function renderTable(){
+  const thead=$("#tbl thead"),tbody=$("#tbl tbody");
+  thead.innerHTML="<tr><th class='c0'></th>"+COLS.map(c=>`<th data-k="${c.k}" class="${c.cls||''} ${state.sort===c.k?'on':''}">${c.t}<span class="ar">${state.sort===c.k?' ▼':''}</span></th>`).join("")+"</tr>";
+  const maxAbs=Math.max(...view().map(d=>Math.abs(d.diff)));
+  const html=[];
+  sorted().forEach(d=>{
+    const w=Math.max(3,Math.abs(d.diff)/maxAbs*70),col=d.diff>=0?"var(--ok)":"var(--bad)",sign=d.diff>0?"+":"";
+    const isOpen=state.open===d.element;
+    html.push(`<tr class="main ${isOpen?'exp':''}" data-el="${d.element}">
+      <td class="lft"><span class="chev">▶</span></td>
+      <td class="lft">${d.element}</td>
+      <td><span class="chip ${d.group==='Radiologic'?'rad':'path'}">${d.group==='Radiologic'?'Rad':'Path'}</span></td>
+      <td>${d.n}</td>
+      <td style="color:${HUMAN}">${d.human.toFixed(1)}</td>
+      <td style="color:${AI}">${d.ai.toFixed(1)}</td>
+      <td><span class="gapcell"><span class="${d.diff>=0?'pos':'neg'}">${sign}${d.diff.toFixed(1)}</span><span class="gapbar" style="width:${w}px;background:${col}"></span></span></td>
+      <td>${fmtP(d.p)}</td>
+      <td><span class="sig ${d.stars==='ns'?'ns':'s'}">${d.stars}</span></td></tr>`);
+    if(isOpen) html.push(`<tr class="detail"><td colspan="9">${drill(d)}</td></tr>`);
+  });
+  tbody.innerHTML=html.join("");
+  tbody.querySelectorAll("tr.main").forEach(tr=>{
+    tr.addEventListener("click",()=>toggleRow(tr.dataset.el));
+    tr.addEventListener("mouseenter",()=>linkRow(tr.dataset.el,true));
+    tr.addEventListener("mouseleave",()=>linkRow(tr.dataset.el,false));
+  });
+  thead.querySelectorAll("th[data-k]").forEach(th=>th.addEventListener("click",()=>{state.sort=th.dataset.k;syncSeg();renderChart();renderTable();}));
+}
+function drill(d){
+  const segs=[["both",d.both,OK,"Both correct"],["ai_only",d.ai_only,HUMAN,"AI only"],
+              ["human_only",d.human_only,AI,"Human only"],["neither",d.neither,BAD,"Both wrong"]];
+  const tot=d.paired;
+  const bar=segs.filter(s=>s[1]>0).map(s=>`<span style="flex:${s[1]};background:${s[2]}" title="${s[3]}: ${s[1]}">${s[1]/tot>0.06?s[1]:""}</span>`).join("");
+  const leg=segs.map(s=>`<span class="k"><span class="d" style="background:${s[2]}"></span>${s[3]} <b style="font-family:var(--font-mono);color:var(--ink)">${s[1]}</b></span>`).join("");
+  let v;
+  const ao=d.ai_only, ho=d.human_only;
+  if(ao>ho) v=`AI captured <span class="tok ok">${ao}</span> finding${ao!==1?'s':''} the annotator missed, and missed <span class="tok ${ho?'bad':'neu'}">${ho}</span> the annotator caught.`;
+  else if(ho>ao) v=`The annotator captured <span class="tok bad">${ho}</span> finding${ho!==1?'s':''} the AI missed, and the AI captured <span class="tok ${ao?'ok':'neu'}">${ao}</span> the annotator missed.`;
+  else v=`AI and annotator disagreed symmetrically (<span class="tok neu">${ao}</span> each way) &mdash; no net difference.`;
+  const agree=Math.round((d.both+d.neither)/tot*100);
+  return `<div class="drill">
+    <div>
+      <h4>Paired outcomes &middot; ${tot} source-present cases</h4>
+      <div class="strip">${bar}</div>
+      <div class="striplegend">${leg}</div>
+      <div class="statline"><span>agreement <b>${agree}%</b></span><span>McNemar p <b>${fmtP(d.p)}</b> ${d.stars!=='ns'?d.stars:''}</span><span>missing <b>${d.pct_missing}%</b></span></div>
+    </div>
+    <div>
+      <h4>Read-out</h4>
+      <div class="verdict">${v}</div>
+      <div class="statline" style="margin-top:14px">
+        <span>Human <b style="color:${HUMAN}">${d.human}%</b> <span style="color:var(--faint)">(${d.h_lo}–${d.h_hi})</span></span>
+        <span>AI <b style="color:${AI}">${d.ai}%</b> <span style="color:var(--faint)">(${d.a_lo}–${d.a_hi})</span></span>
+      </div>
+    </div>
+  </div>`;
+}
+function toggleRow(name){state.open=state.open===name?null:name;renderTable();}
+function linkRow(name,on){
+  document.querySelectorAll(".rowhit").forEach(g=>{if(g.dataset.el===name)g.classList.toggle("on",on);});
+  document.querySelectorAll("#tbl tbody tr.main").forEach(tr=>{if(tr.dataset.el===name)tr.classList.toggle("on",on);});
+}
+function renderMissing(){
+  const rows=DATA.slice().sort((a,b)=>b.pct_missing-a.pct_missing);
+  const c=v=>v>=40?"#0e6b7a":v>=15?"#4a94a3":v>=2?"#8fbfc8":"#c4dde1";
+  $("#miss").innerHTML=rows.map(d=>`<div class="missrow">
+      <div class="mname" title="${d.element}">${d.element}</div>
+      <div class="track"><div class="fill" style="width:${Math.max(1.5,d.pct_missing)}%;background:${c(d.pct_missing)}"></div></div>
+      <div class="mpct">${d.pct_missing.toFixed(1)}%</div></div>`).join("");
+}
+function renderLegend(){
+  const L=$("#legend");
+  if(state.view==="dumbbell"){
+    L.innerHTML=`<span class="k"><span class="swatch" style="background:${HUMAN}"></span>Human</span>
+      <span class="k"><span class="swatch sq" style="background:${AI}"></span>AI</span>
+      <span class="k" style="color:var(--faint)">whisker = 95% CI &middot; connector = accuracy gap</span>`;
+    $("#charttitle").textContent="Accuracy by element — Human vs AI";
+    $("#chartnote").textContent="dot = point estimate, whisker = 95% CI";
+  }else{
+    L.innerHTML=`<span class="k"><span class="swatch" style="background:${HUMAN}"></span>AI − Human difference</span>
+      <span class="k" style="color:var(--faint)">dashed line = no difference &middot; ✱ = significant</span>`;
+    $("#charttitle").textContent="AI minus Human accuracy — with 95% CI";
+    $("#chartnote").textContent="points right of 0 favor AI";
+  }
+}
+function syncSeg(){$("#sortseg").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.k===state.sort));}
+function renderAll(){renderKPIs();renderLegend();renderChart();renderTable();renderMissing();}
+$("#sortseg").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;state.sort=b.dataset.k;syncSeg();renderChart();renderTable();});
+$("#filterseg").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;state.filter=b.dataset.f;state.open=null;
+  $("#filterseg").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.f===state.filter));renderChart();renderTable();});
+$("#viewseg").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;state.view=b.dataset.v;
+  $("#viewseg").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.v===state.view));renderLegend();renderChart();});
+renderAll();
+</script>
+
+</body>
+</html>

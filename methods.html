@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How these results were made — Methods & reproducibility</title>
+</head>
+<body>
+<div style="background:#16222e;color:#fff;font:13px/1.2 system-ui,-apple-system,sans-serif;padding:11px 20px;display:flex;gap:20px;align-items:center;flex-wrap:wrap;position:relative;z-index:10"><strong style="letter-spacing:.02em">LLM Extraction Validation</strong><a href="index.html" style="color:#8fd0e0;text-decoration:none">Results</a><a href="methods.html" style="color:#8fd0e0;text-decoration:none">Methods</a><a href="guidelines.html" style="color:#8fd0e0;text-decoration:none">Figure guidelines</a></div>
+<style>
+  :root{
+    --ground:#eef2f6;--panel:#ffffff;--panel2:#f6f9fb;--ink:#16222e;--muted:#5c6b79;--faint:#8697a4;
+    --hairline:#dde4ea;--human:#0072B2;--ai:#E69F00;--accent:#0e6b7a;--accent-soft:#e2eef0;
+    --ok:#007857;--ok-bg:#e5faf5;--bad:#d35229;--bad-bg:#ffefea;
+    --fs:system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    --fm:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    --sh:0 1px 2px rgba(20,34,46,.04),0 4px 16px rgba(20,34,46,.05);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--fs);line-height:1.6;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:900px;margin:0 auto;padding:30px 20px 70px}
+  a{color:var(--accent)}
+  header{position:relative;padding-top:16px}
+  header::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--human) 0 50%,var(--ai) 50% 100%)}
+  .eyebrow{font-family:var(--fm);font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:600}
+  h1{font-size:clamp(25px,3.6vw,36px);line-height:1.08;margin:.4rem 0 .5rem;text-wrap:balance;letter-spacing:-.01em}
+  .lede{color:var(--muted);font-size:16px;max-width:64ch;margin:0}
+
+  .stat-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:26px 0 6px}
+  .stat{background:var(--panel);border:1px solid var(--hairline);border-radius:12px;padding:14px 15px;box-shadow:var(--sh)}
+  .stat .v{font-family:var(--fm);font-size:26px;font-weight:600;letter-spacing:-.02em}
+  .stat .l{font-size:12px;color:var(--muted);margin-top:2px}
+  .stat.good .v{color:var(--ok)}
+
+  h2.sec{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);font-weight:700;margin:40px 0 4px;font-family:var(--fm)}
+  .sec-lede{color:var(--muted);margin:0 0 14px;max-width:64ch}
+
+  .steps{display:flex;flex-direction:column;gap:10px}
+  .step{background:var(--panel);border:1px solid var(--hairline);border-radius:13px;box-shadow:var(--sh);overflow:hidden}
+  .step-h{display:flex;gap:15px;align-items:center;padding:15px 18px;cursor:pointer;user-select:none}
+  .num{flex:0 0 auto;width:30px;height:30px;border-radius:9px;background:var(--accent-soft);color:var(--accent);
+    font-family:var(--fm);font-weight:700;font-size:14px;display:grid;place-items:center}
+  .step.open .num{background:var(--accent);color:#fff}
+  .step-t{flex:1;min-width:0}
+  .step-t .tt{font-weight:600;font-size:15px}
+  .step-t .ts{font-size:13px;color:var(--muted)}
+  .chev{color:var(--faint);transition:transform .2s;font-size:12px}
+  .step.open .chev{transform:rotate(90deg);color:var(--accent)}
+  .step-b{max-height:0;overflow:hidden;transition:max-height .25s ease}
+  .step.open .step-b{max-height:520px}
+  .step-bi{padding:0 18px 18px 63px;color:#33414f;font-size:14px}
+  .step-bi p{margin:0 0 8px}
+  .step-bi code{font-family:var(--fm);background:var(--panel2);padding:1px 6px;border-radius:5px;font-size:12.5px}
+  .kbd{display:inline-flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+  .kbd span{font-family:var(--fm);font-size:11.5px;background:var(--panel2);border:1px solid var(--hairline);border-radius:6px;padding:3px 8px;color:var(--muted)}
+
+  .defects{display:flex;flex-direction:column;gap:12px}
+  .defect{background:var(--panel);border:1px solid var(--hairline);border-radius:13px;box-shadow:var(--sh);padding:16px 18px}
+  .defect .dh{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .defect .dh .tag{font-family:var(--fm);font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--bad);background:var(--bad-bg);padding:2px 8px;border-radius:20px}
+  .defect .dh .tt{font-weight:600;font-size:14.5px}
+  .defect .dd{font-size:13.5px;color:var(--muted);margin:7px 0 12px;max-width:66ch}
+  .ba{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:stretch}
+  .ba .cell{border-radius:10px;padding:11px 13px;font-size:13px}
+  .ba .before{background:var(--bad-bg);border:1px solid #f3d3ca}
+  .ba .after{background:var(--ok-bg);border:1px solid #c9ecdf}
+  .ba .cell .cl{font-family:var(--fm);font-size:10px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;margin-bottom:4px}
+  .ba .before .cl{color:var(--bad)}.ba .after .cl{color:var(--ok)}
+  .ba .cell .cv{color:var(--ink);line-height:1.45}
+  .ba .cell .cv b{font-family:var(--fm)}
+  .ba .arrow{display:grid;place-items:center;color:var(--faint);font-size:18px}
+
+  .mgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .m{background:var(--panel);border:1px solid var(--hairline);border-radius:12px;padding:14px 16px;box-shadow:var(--sh)}
+  .m .mt{font-weight:600;font-size:14px;margin-bottom:3px}
+  .m .mb{font-size:13px;color:var(--muted)}
+  .m code{font-family:var(--fm);font-size:12px;color:var(--accent)}
+
+  .outs{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+  .out{display:block;background:var(--panel);border:1px solid var(--hairline);border-radius:12px;padding:15px 16px;box-shadow:var(--sh);text-decoration:none;color:inherit;transition:transform .12s,box-shadow .12s}
+  .out:hover{transform:translateY(-2px);box-shadow:0 6px 22px rgba(20,34,46,.1);border-color:#c7d3dd}
+  .out .ic{font-size:20px}
+  .out .ot{font-weight:600;font-size:14px;margin-top:8px}
+  .out .od{font-size:12.5px;color:var(--muted);margin-top:2px}
+  .out .go{font-family:var(--fm);font-size:11.5px;color:var(--accent);margin-top:9px}
+
+  footer{margin-top:36px;color:var(--faint);font-size:12.5px;line-height:1.6;border-top:1px solid var(--hairline);padding-top:16px}
+  footer code{font-family:var(--fm);background:var(--panel2);padding:1px 5px;border-radius:4px}
+  @media (max-width:680px){.stat-row{grid-template-columns:repeat(2,1fr)}.mgrid,.ba{grid-template-columns:1fr}.ba .arrow{transform:rotate(90deg)}.step-bi{padding-left:18px}}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Reproducibility &middot; methods walk-through</div>
+    <h1>How these results were made</h1>
+    <p class="lede">The path from a raw validation workbook to the accuracy figures and the interactive dashboard — the pipeline, the defects caught while running it, and the statistics behind every number.</p>
+  </header>
+
+  <section class="stat-row">
+    <div class="stat"><div class="v">200</div><div class="l">de-identified cases</div></div>
+    <div class="stat"><div class="v">14</div><div class="l">clinical elements</div></div>
+    <div class="stat good"><div class="v">4</div><div class="l">defects caught &amp; fixed</div></div>
+    <div class="stat"><div class="v">3+1</div><div class="l">figures + dashboard</div></div>
+  </section>
+
+  <h2 class="sec">The pipeline</h2>
+  <p class="sec-lede">Seven stages, run top to bottom and reproducible from <code>src/</code>. Click any stage to expand what it does.</p>
+  <div class="steps" id="steps"></div>
+
+  <h2 class="sec">Defects caught while running</h2>
+  <p class="sec-lede">The notebook ran but was quietly wrong. Executing it end-to-end surfaced four issues that changed the scientific output; each was fixed with sign-off and documented in <code>docs/analysis-corrections.md</code>.</p>
+  <div class="defects" id="defects"></div>
+
+  <h2 class="sec">Statistical methods</h2>
+  <p class="sec-lede">Every proportion carries uncertainty; every paired comparison is tested.</p>
+  <div class="mgrid">
+    <div class="m"><div class="mt">Accuracy</div><div class="mb">Correct annotations &divide; <b>source-present</b> cases, per element (pairwise complete-case). Bounded to [0, 1].</div></div>
+    <div class="m"><div class="mt">Confidence intervals</div><div class="mb">Agresti&ndash;Coull (adjusted Wald) 95% CI on each proportion — stable at the extremes near 100%.</div></div>
+    <div class="m"><div class="mt">Paired comparison</div><div class="mb">McNemar&rsquo;s test on the discordant pairs; <code>exact</code> binomial when &lt; 25 discordant, chi-square otherwise.</div></div>
+    <div class="m"><div class="mt">Missingness mechanism</div><div class="mb">Little&rsquo;s MCAR test, point-biserial indicator correlations (MAR), KS tail test (MNAR) &rarr; classifies each field.</div></div>
+  </div>
+
+  <h2 class="sec">Outputs &amp; artifacts</h2>
+  <p class="sec-lede">Everything the pipeline produces, and where it lives.</p>
+  <div class="outs">
+    <a class="out" href="index.html">
+      <div class="ic">🩺</div><div class="ot">Interactive results dashboard</div><div class="od">Human vs AI accuracy, per-element outcome drill-downs</div><div class="go">Open →</div></a>
+    <a class="out" href="guidelines.html">
+      <div class="ic">📐</div><div class="ot">Figure guidelines</div><div class="od">The standard every figure here was built to</div><div class="go">Open →</div></a>
+    <div class="out"><div class="ic">📊</div><div class="ot">Figure 1 — accuracy</div><div class="od">Dumbbell + difference forest (PDF + 600 DPI PNG)</div><div class="go">outputs/figures/</div></div>
+    <div class="out"><div class="ic">🧩</div><div class="ot">Figure 2 — missingness</div><div class="od">Percent-missing bars + case&times;element pattern</div><div class="go">outputs/figures/</div></div>
+    <div class="out"><div class="ic">📄</div><div class="ot">Source data</div><div class="od">Per-element accuracy, CIs, n, McNemar p</div><div class="go">figure_source_data.csv</div></div>
+    <div class="out"><div class="ic">🔎</div><div class="ot">Missingness report</div><div class="od">MCAR/MAR/MNAR classification + correlations</div><div class="go">data/processed/</div></div>
+  </div>
+
+  <footer>
+    Pipeline: <code>notebooks/model_validation_notebook.ipynb</code> (analysis) &middot; <code>src/missing_data_classification.py</code> (missingness) &middot; <code>src/make_figures.py</code> (figures). Reproducible via the anaconda Python 3.13 environment; corrections logged in <code>docs/analysis-corrections.md</code>.
+  </footer>
+</div>
+
+<script>
+const STEPS=[
+ {t:"Curate context &amp; structure the repo",s:"Prep docs + standardized layout before touching code",
+  b:"Followed the context-engineering flow: wrote PRODUCT / ARCHITECTURE / CONTRIBUTING / CLAUDE.md, then reorganized loose files into a real repo (notebooks/ src/ data/ docs/ outputs/).",
+  k:["PRODUCT.md","ARCHITECTURE.md","CLAUDE.md","git init"]},
+ {t:"Load the validation workbook",s:"200 de-identified breast cases, repo-relative path",
+  b:"Replaced a hard-coded Windows <code>G:/</code> path with a resolver that finds <code>data/raw/…xlsx</code> from any working directory and falls back to the original shared drive.",
+  k:["200 cases","45 columns","&lt;element&gt;_status_{source,human,ai}"]},
+ {t:"Clean",s:"Coerce placeholders, drop only source-absent rows",
+  b:"Converted <code>na/NA/N/A</code> to NaN, then dropped only rows null across <b>all</b> human and AI columns — keeping every case rather than collapsing the sample.",
+  k:["na → NaN","dropna(subset=human+ai, how='all')"]},
+ {t:"Score each element",s:"Accuracy among source-present cases",
+  b:"For each of 14 elements, accuracy = correct / source-present, computed pairwise so a case missing one element still counts for the others (n ranges 57–200).",
+  k:["per-element","source-present denominator"]},
+ {t:"Statistical inference",s:"Adjusted-Wald CIs + McNemar's test",
+  b:"Each proportion gets an Agresti&ndash;Coull 95% CI; Human vs AI is compared with McNemar&rsquo;s test on discordant pairs, exact when few.",
+  k:["Agresti–Coull 95% CI","McNemar (exact/χ²)"]},
+ {t:"Missingness audit",s:"MCAR / MAR / MNAR classification",
+  b:"Ran the classifier with <code>--coerce-na</code>. Result: <b>Not MCAR</b> (Little&rsquo;s p &lt; 0.001); all 24 incomplete fields flagged <b>MAR</b> — structural, driven by imaging modality.",
+  k:["Little's MCAR","MAR indicator r","--coerce-na"]},
+ {t:"Figures &amp; dashboard",s:"Publication figures + interactive app",
+  b:"<code>make_figures.py</code> renders vector PDF + 600 DPI PNG to the figure guidelines; the results were also published as an interactive dashboard with per-element drill-downs.",
+  k:["vector PDF + 600 DPI","Okabe-Ito","dashboard"]},
+];
+const DEFECTS=[
+ {tag:"Sample size",t:"Blanket dropna collapsed the cohort",
+  d:"A bare <code>data.dropna()</code> removed any row with any NaN — and structurally-missing fields dragged most rows out with them.",
+  before:"200 cases → <b>20</b> analyzed",after:"200 cases → <b>200</b> kept"},
+ {tag:"Validity",t:"Accuracy could exceed 100%",
+  d:"The numerator counted every 'accurate' flag, not only those on source-present cases, so annotators could out-count the denominator.",
+  before:"Enhancement extent AI = <b>105.3%</b>",after:"Aligned numerator → <b>≤ 100%</b>"},
+ {tag:"Crash",t:"McNemar column mapping + binarization",
+  d:"Column names were rebuilt from display labels ('Lesion laterality' → a column that doesn't exist), and 1/2/3 status codes were treated as binary directly.",
+  before:"<b>KeyError</b> on most elements",after:"Explicit map + <b>== 1</b> binarization"},
+ {tag:"Edge case",t:"Degenerate McNemar p-value",
+  d:"With zero discordant pairs, statsmodels returned p = 0 — implying a difference where none exists.",
+  before:"Lesion laterality p = <b>0.000</b>",after:"b+c = 0 → p = <b>1.000</b>"},
+];
+
+const steps=document.getElementById("steps");
+steps.innerHTML=STEPS.map((s,i)=>`
+  <div class="step ${i===0?'open':''}">
+    <div class="step-h"><div class="num">${i+1}</div>
+      <div class="step-t"><div class="tt">${s.t}</div><div class="ts">${s.s}</div></div>
+      <div class="chev">▶</div></div>
+    <div class="step-b"><div class="step-bi"><p>${s.b}</p><div class="kbd">${s.k.map(x=>`<span>${x}</span>`).join("")}</div></div></div>
+  </div>`).join("");
+steps.querySelectorAll(".step-h").forEach(h=>h.addEventListener("click",()=>h.parentElement.classList.toggle("open")));
+
+document.getElementById("defects").innerHTML=DEFECTS.map(d=>`
+  <div class="defect">
+    <div class="dh"><span class="tag">${d.tag}</span><span class="tt">${d.t}</span></div>
+    <div class="dd">${d.d}</div>
+    <div class="ba">
+      <div class="cell before"><div class="cl">Before</div><div class="cv">${d.before}</div></div>
+      <div class="arrow">→</div>
+      <div class="cell after"><div class="cl">After</div><div class="cv">${d.after}</div></div>
+    </div>
+  </div>`).join("");
+</script>
+
+</body>
+</html>
